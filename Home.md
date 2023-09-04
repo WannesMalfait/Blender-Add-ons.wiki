@@ -6,3 +6,4 @@ See [the documentation for users](./Users)
 
 ### For contributors
 This wiki contains information on how to contribute code, and technical documentation for the code.
+See [the documentation for contributors](./Contributors)
