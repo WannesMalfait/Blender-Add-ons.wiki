@@ -8,7 +8,7 @@ For bigger changes you will probably want to be able to edit files locally on yo
 For this, you can use the following steps.
 
 1. Clone the repository: `git clone https://github.com/WannesMalfait/Blender-Add-ons.git`
-1. Fork the repository on GitHub, and set it to a remote: `git remote add me https://github.com/<username>/Blender-Add-ons.git`. Replace `<username>` with your GitHub username, and change `me` to the name you want your fork to have.
+1. Fork the repository using the GitHub website. Then set it to a remote: `git remote add me https://github.com/<username>/Blender-Add-ons.git`. Replace `<username>` with your GitHub username, and change `me` to the name you want your fork to have.
 1. Create and checkout a new branch for the changes you want to make: `git checkout -b my-awesome-feature main`.
 1. Make the changes you want and commit them `git commit file1 file2`
 1. Push changes to your fork: `git push me my-awesome-feature`.
@@ -80,6 +80,7 @@ I -->|Node Tree| NP[Node Positioner];
 NP --> FNT[Final Node Tree];
 ```
 Let us go over each of these in more detail.
+
 #### Scanner
 
 The scanner is located in `scanner.py`.
@@ -92,7 +93,7 @@ The scanner is responsible for turning raw source code into a series of predefin
 
 The parser is located in `mf_parser.py` (`parser` is a built-in python module).
 The parser is responsible for turning the stream of tokens into an AST (abstract syntax tree). This means that the code needs to have correct **syntax** to pass this stage. For our example, the stream of tokens from our example would be turned into the following AST:
-```
+```py
 Module(
 .body=[
 ..Assign(
@@ -139,12 +140,157 @@ As you can see, the AST contains a lot more information on how to run the progra
 
 #### Type Checker
 
-TODO!
+The type checker is located in `type_checking.py`. The goal of the type checker is to assign types to each node in the AST, and resolve any nodes whose values depend on the types of the inputs. It does this recursively: for each node, once it has type checked the inputs, it uses those types to determine the output type of this node. To determine which types are valid, the type checker refers to a back-end. For now there is only a shading nodes and a geometry nodes back-end. In the future, a compositor node back-end might get added. The back-end implementation can be found in the `backends` folder. In our example, when type checking with the geometry nodes back-end, the type checker produces the following typed AST:
+```py
+TyRepr(
+.body=[
+..TyAssign(
+...targets=[
+....Var(
+.....stype=<StackType.SOCKET: 1>,
+.....dtype=[
+......<DataType.FLOAT: 4>],
+.....out_names=[],
+.....id='x',
+.....needs_instantion=False)],
+...value=NodeCall(
+....stype=<StackType.SOCKET: 1>,
+....dtype=[
+.....<DataType.FLOAT: 4>],
+....out_names=[
+.....'value'],
+....node=NodeInstance(key='ShaderNodeMath', inputs=[0], outputs=[0], props=[('operation', 'SINE')]),
+....args=[
+.....NodeCall(
+......stype=<StackType.SOCKET: 1>,
+......dtype=[
+.......<DataType.FLOAT: 4>],
+......out_names=[
+.......'value'],
+......node=NodeInstance(key='ShaderNodeMath', inputs=[0, 1], outputs=[0], props=[('operation', 'ADD')]),
+......args=[
+.......Const(
+........stype=<StackType.VALUE: 0>,
+........dtype=[
+.........<DataType.FLOAT: 4>],
+........out_names=[],
+........value=4.0),
+.......NodeCall(
+........stype=<StackType.SOCKET: 1>,
+........dtype=[
+.........<DataType.FLOAT: 4>],
+........out_names=[
+.........'value'],
+........node=NodeInstance(key='ShaderNodeMath', inputs=[0, 1], outputs=[0], props=[('operation', 'MULTIPLY')]),
+........args=[
+.........Const(
+..........stype=<StackType.VALUE: 0>,
+..........dtype=[
+...........<DataType.FLOAT: 4>],
+..........out_names=[],
+..........value=5.0),
+.........Const(
+..........stype=<StackType.VALUE: 0>,
+..........dtype=[
+...........<DataType.FLOAT: 4>],
+..........out_names=[],
+..........value=6.0)])])]))])
+```
+
+As you can see, this contains a lot more information than the AST did. Notice how the variable `x` has been assigned the type `float`. This is because the expression on the right-hand side was deduced to return something of type `float`. Another thing to note is that all the `BinOp` AST nodes were resolved into actual blender nodes. Let us look at a small portion of the tree in more detail to understand how that works.
+The expression `5 * 6` resulted in the following portion of the AST:
+```py
+BinOp(
+      left = Constant(value=5, type=<DataType.INT: 3>),
+      op = Mult(),
+      right = Constant(value=6, type=<DataType.INT: 3>)
+)
+```
+which can be represented graphically as:
+
+```mermaid
+graph TD;
+    BinOp2[BinOp];
+    BinOp2 -->|left| Constant5[Constant];
+    Constant5 -->|value| 5;
+    Constant5 -->|type| int5[int];
+    BinOp2 -->|op| Mult["Mult()"];
+    BinOp2 -->|right| Constant6[Constant];
+    Constant6 -->|value| 6;
+    Constant6 -->|type| int6[int];
+```
+
+When the type checker reaches this portion of the tree, it checks if the `left` and `right` inputs of the binary operation already have types assigned, which they do in this case. Since it knows the types of all the inputs, it will now try to resolve the type of its output. For this it asks the back-end to find the "best match" to a function named "mult" that takes two integers as its inputs. The geometry nodes back-end has multiple possible implementations for "mult". In this case it will determine that the best function is `ShaderNodeMath` set to `MULTIPLY` (because there is no node yet in geometry nodes to multiply two integers). Since this node takes two `float`s as inputs, the corresponding inputs are converted from integers to floats. This is why the resulting typed AST has two floats as inputs instead of integers.
+
+```py
+.......NodeCall(
+........stype=<StackType.SOCKET: 1>,
+........dtype=[
+.........<DataType.FLOAT: 4>],
+........out_names=[
+.........'value'],
+........node=NodeInstance(key='ShaderNodeMath', inputs=[0, 1], outputs=[0], props=[('operation', 'MULTIPLY')]),
+........args=[
+.........Const(
+..........stype=<StackType.VALUE: 0>,
+..........dtype=[
+...........<DataType.FLOAT: 4>],
+..........out_names=[],
+..........value=5.0),
+.........Const(
+..........stype=<StackType.VALUE: 0>,
+..........dtype=[
+...........<DataType.FLOAT: 4>],
+..........out_names=[],
+..........value=6.0)])
+```
+
+Once the type checking is done, the input source code is deemed to be correct. After this phase, any errors that occur are mistakes in the logic of the compiler, and not in the source code itself.
 
 #### Compiler
 
-TODO!
+The compiler is located in `compiler.py`. Its job is to turn the typed AST into a bunch of easy to understand operations for the interpreter. The possible operations are listed in the `OpType` enum located in `type_defs.py`. It discards a lot information which is not needed anymore, like the types or the name of the outputs of a node. The result of compiling the previous type AST are the following operations:
+
+```py
+(PUSH_VALUE, 4.0)
+(PUSH_VALUE, 5.0)
+(PUSH_VALUE, 6.0)
+(CALL_BUILTIN, NodeInstance(key='ShaderNodeMath', inputs=[0, 1], outputs=[0], props=[('operation', 'MULTIPLY')]))
+(CALL_BUILTIN, NodeInstance(key='ShaderNodeMath', inputs=[0, 1], outputs=[0], props=[('operation', 'ADD')]))
+(CALL_BUILTIN, NodeInstance(key='ShaderNodeMath', inputs=[0], outputs=[0], props=[('operation', 'SINE')]))
+(CREATE_VAR, x)
+(END_OF_STATEMENT, None)
+```
+
+This is a lot simpler than the typed AST! To understand how these instructions lead to the final node tree, we must look at the interpreter.
 
 #### Interpreter
 
+The interpreter is located in `interpreter.py`. It's job is to execute the operations given by the compiler one by one, and as such produce the final node tree. To do this, it internally creates a stack which can be accessed and modified by the various instructions. Here's what the stack would look like while executing the above program:
+
+```py
+# stack = []
+(PUSH_VALUE, 4.0)
+# stack = [4.0]
+(PUSH_VALUE, 5.0)
+# stack = [4.0, 5.0]
+(PUSH_VALUE, 6.0)
+# stack = [4.0, 5.0, 6.0]
+(CALL_BUILTIN, NodeInstance(key='ShaderNodeMath', inputs=[0, 1], outputs=[0], props=[('operation', 'MULTIPLY')]))
+# stack = [4.0, NodeSocketFloat(multiply node output socket)]
+(CALL_BUILTIN, NodeInstance(key='ShaderNodeMath', inputs=[0, 1], outputs=[0], props=[('operation', 'ADD')]))
+# stack = [NodeSocketFloat(add node output socket)]
+(CALL_BUILTIN, NodeInstance(key='ShaderNodeMath', inputs=[0], outputs=[0], props=[('operation', 'SINE')]))
+# stack = [NodeSocketFloat(sin node output socket)]
+(CREATE_VAR, x)
+# stack = []
+(END_OF_STATEMENT, None)
+# stack = []
+```
+
+As a final step in the pipeline, the resulting nodes are given to the node positioner.
+
+#### Node positioning
+
+The "Tree Positioner" is implemented in `positioning.py`
 TODO!
