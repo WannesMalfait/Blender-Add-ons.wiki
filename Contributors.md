@@ -288,9 +288,10 @@ The interpreter is located in `interpreter.py`. It's job is to execute the opera
 # stack = []
 ```
 
+Additionally, the interpreter also has a dictionary of variables, indexed by their name. The `CREATE_VAR` operation creates an entry for the variable `x` and assigns it to the output socket of the sin node in this case.
+
 As a final step in the pipeline, the resulting nodes are given to the node positioner.
 
 #### Node positioning
 
-The "Tree Positioner" is implemented in `positioning.py`
-TODO!
+The "Tree Positioner" is implemented in `positioning.py`. It's job is simply to try and arrange the nodes created in a nice way. The code is basically an implementation of the algorithm described in [this paper]( https://dl.icdst.org/pdfs/files/c461513ed71d4ced5b1244cc235f58d4.pdf ) ("A Node-Positioning Algorithm for General Trees" by John Q. Walker II). Although this algorithm produces great results for graphs which looks very tree like, for other types of graphs the resulting layout is often not as great. Implementation of a better algorithm should be looked into in the future (see [this one]( https://doi.org/10.1007%2F978-3-642-18469-7_30 ) for example).
