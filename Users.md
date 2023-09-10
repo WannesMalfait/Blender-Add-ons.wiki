@@ -268,6 +268,7 @@ These are hard-coded for now.
 | Keybinding | Effect |
 | ---------- | ------ |
 | Arrow keys | Move the cursor around |
+| <kbd> Ctrl </kbd> + Up/Down arrow | Navigate formula history |
 | <kbd> Tab </kbd> | Try to auto-complete. Cycles through different suggestions on repeated usage |
 | <kbd> Ctrl </kbd> + <kbd> V </kbd> | Paste clipboard contents at cursor location |
 | <kbd> Home </kbd> | Move cursor to the start of the line |
