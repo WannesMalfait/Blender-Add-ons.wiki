@@ -246,3 +246,34 @@ ng asinh(x: float) -> y: float {
 
 **NOTE:** The node group is only created when the "function" is called.
 
+### Shortcuts
+
+The following shortcuts are available in the node editor.
+The keybindings can be changed in the preferences.
+
+| Keybinding | Modifier | Effect |
+| ---------- | -------- | ------ |
+| <kbd> Alt</kbd> + <kbd> F </kbd> |  | Open the formula editor at the mouse location |
+| <kbd> E </kbd> |  | Arrange parent nodes of the **active** node |
+| - | <kbd> Alt </kbd> | Limit arranging to selected nodes |
+| - | <kbd>⇧ Shift</kbd> | Arrange child nodes instead of parent nodes |
+| <kbd> K </kbd> |  | Select parents and children of **active** node |
+| - | <kbd>⇧ Shift</kbd> | Only select children |
+| - | <kbd> Ctrl </kbd> | Only select parents |
+
+
+In the formula editor there are also a few shortcuts that could be useful.
+These are hard-coded for now.
+
+| Keybinding | Effect |
+| ---------- | ------ |
+| Arrow keys | Move the cursor around |
+| <kbd> Tab </kbd> | Try to auto-complete. Cycles through different suggestions on repeated usage |
+| <kbd> Ctrl </kbd> + <kbd> V </kbd> | Paste clipboard contents at cursor location |
+| <kbd> Home </kbd> | Move cursor to the start of the line |
+| <kbd> End </kbd> | Move cursor to the end of the line |
+| <kbd> Alt </kbd> + <kbd> C </kbd> | Check for any errors |
+| <kbd> Esc </kbd> / Right mouse click | Exit the editor without executing the formula |
+| <kbd> Ctrl </kbd> + <kbd> Enter </kbd> | Execute the formula and exit the editor |
+| Middle mouse button drag | Move the editor around |
+| Scroll up and down | Increase or decrease font size |
