@@ -124,8 +124,10 @@ Here we create a new variable, `uv_sphere` which is assigned to the output of th
 The `uv_sphere` node usually also takes a radius as input, but because it was 
 omitted the node socket will be left unconnected. 
 If we only wanted to set the radius and leave the rest as default we could do:
+
 - Option 1: `uv_sphere = uv_sphere(_,_, 2.0);`
 - Option 2: `uv_sphere = uv_sphere(radius = 2.0);`
+
 The second option is useful if there are lots of arguments you want to skip.
 The `uv_sphere` variable has type `geometry`.
 
@@ -165,7 +167,7 @@ y = 5 * x; // The type of y will be 'float'
 z = {1,2,3} * y; // The type of z will be 'vec3'
 // For 'x < y' a Compare node set to float is used.
 // For 'z < 5' a Compare node set to vector is used.
-// The 'or' is treated as a Boolean Math node set to 'or' is used.
+// The 'or' is treated as a Boolean Math node set to 'or'.
 test = x < y or z < 5; // The type of test will be 'boolean'.
 
 // 'a' has not been defined, but its type can be inferred.
@@ -199,6 +201,36 @@ When writing a formula we like to think from left to right. However, when we wan
 Another thing that can be annoying is getting the specific output of a node with many outputs. Take for example the Texture Coordinate node. If we want to get the object output you would have to write: `_,_,_, object = tex_coord();`. To fix this you can also use the `.` to get a specific output. So we could write `object = tex_coord().object`. Combining this with the chaining of function calls we get a concatenative way of writing expressions: 
 ```js
 tex_coord().object.scale(0.5).fract().sub(0.5).abs() ...
+```
+
+#### Loops
+
+If you have something where you need to iterate a node group multiple times (like in ray marching), then you can use a loop.
+It just repeats its body a given number of times.
+
+```rust
+// Equivalent to doing 10.sin().sin().sin().sin()
+x = 10;
+loop 4 {
+    x = sin(x);
+}
+```
+
+If you need the index of the current iteration as an input, that is also possible:
+```rust
+// i will go from -1 to 1 (inclusive).
+loop i = -1 -> 1 {
+    loop j = -1 -> 1 {
+        x = {i,j}; // Creates a combine XYZ with values {i,j, 0}
+    }
+}
+```
+
+The general syntax for a loop is:
+```rust
+loop iteration_variable = start -> end {
+    // Loop body
+}
 ```
 
 #### Custom Implementations
