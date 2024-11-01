@@ -29,12 +29,10 @@ git push me my-feature
 
 Since the math formula add-on is quite big, I have set up some CI (continuous integration) and tests to try and prevent things from just breaking.
 
-### Formatting and type checking
+### Formatting
 
 The add-on is formatted using the [black formatter]( https://github.com/psf/black ) with default settings.
-Additionally, [ mypy ]( https://github.com/python/mypy ) is used to type check code.
-Set these up for your editor of choice to ensure the CI will accept your PR.
-For `mypy` you should also install [fake-bpy-module]( https://github.com/nutti/fake-bpy-module ) to ensure you get type hints.
+Set it up for your editor of choice to ensure the CI will accept your PR.
 
 ### Tests
 
